@@ -30,7 +30,8 @@ export function areaFor(area, roll, now) {
  * @returns {Array<Object>}
  */
 export function rollMoments(roll = {}, area = null) {
-  const { actor, isAttack, isMelee, isCrit, isFumble, damageType = null, style = null, targets = [] } = roll;
+  const { actor, isMelee, isCrit, isFumble, damageType = null, style = null, targets = [] } = roll;
+  const isAttack = rollIsAttack(roll);
   if (!actor || (!isAttack && !area)) {
     return [];
   }
@@ -55,6 +56,51 @@ export function rollMoments(roll = {}, area = null) {
     damageType,
     style,
   }));
+}
+
+/** Items whose roll against a target's Defense is an attack, though the system marks only a weapon effect's as one. */
+const ATTACK_ITEMS = ['power', 'spell', 'magicBauble'];
+
+/**
+ * Whether a finished roll is an attack: the system's own word (a weapon effect), or a Power, spell or Magic Bauble with a
+ * Defense to roll against (a Sorcerous blast, an attack spell) rolled at a target. A Skill Test against a target with no
+ * such item (an Intimidation test) is still not one.
+ * @param {Object} roll   The essence20.rollResolved payload.
+ */
+export function rollIsAttack({ isAttack, item, targets = [] } = {}) {
+  return !!isAttack || (ATTACK_ITEMS.includes(item?.type) && !!item?.system?.defenseType && targets.some(row => row?.actor));
+}
+
+/**
+ * The roll as an attack, for whoever reads isAttack (Automated Animations' bridge): isAttack set when rollIsAttack says
+ * so, and an item's own damage type when the roll carried none. The payload itself is left alone.
+ * @param {Object} roll
+ */
+export function asAttackRoll(roll = {}) {
+  if (roll.isAttack || !rollIsAttack(roll)) {
+    return roll;
+  }
+
+  return { ...roll, isAttack: true, damageType: roll.damageType ?? roll.item?.system?.damageType ?? null };
+}
+
+/** The Power types with a look of their own (CONFIG.E20.powerTypes); any other plays power.threat's. */
+export const POWER_TYPES = ['grid', 'sorcerous', 'nanomite', 'threat'];
+
+/**
+ * A Power being used (the system's powerUsed rules event, after its cost is paid) -> its flourish on the user, by the
+ * Power's type: a Ranger's Grid Power in their own colour, a sorcerer's circle in theirs, a Joe's nanomites, a monster's
+ * power. An attack Power's roll plays its own moments after (rollMoments).
+ * @param {Object} payload   The essence20.event payload ({actor, roll: {item}}).
+ */
+export function powerMoments({ actor, roll } = {}) {
+  const power = roll?.item;
+  if (!actor || power?.type != 'power') {
+    return [];
+  }
+
+  const type = POWER_TYPES.includes(power.system?.type) ? power.system.type : 'threat';
+  return [{ key: `power.${type}`, source: actor, color: colorOf(actor), line: lineOf(actor) }];
 }
 
 /** The world's game line (the system's gameLine setting; "" for all lines), or null - outside Foundry, always null. */

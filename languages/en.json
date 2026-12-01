@@ -69,7 +69,7 @@
       },
       "AttackAnimator": {
         "Name": "Attack animations by",
-        "Hint": "Only with the Automated Animations module active. It has no Essence20 support of its own; this hands it each attack (who, with what, at whom, which hit). \"When it has one\" uses its animation for an item it's set up for - its own settings on the item (the item sheet's Automated Animations button), or a name its Automatic Recognition knows - and Essence20 FX's otherwise. Area attacks, and everything that isn't an attack, stay with Essence20 FX.",
+        "Hint": "Only with the Automated Animations module active. It has no Essence20 support of its own; this hands it each attack (who, with what, at whom, which hit). \"When it has one\" uses its animation for an item it's set up for - its own settings on the item (the item sheet's Automated Animations button), or a name its Automatic Recognition knows - and Essence20 FX's otherwise. A Power being used goes to it too when it has an animation for the Power (either Automated Animations choice); else Essence20 FX's flourish plays. Area attacks, and everything else, stay with Essence20 FX.",
         "Fx": "Essence20 FX only",
         "AaFirst": "Automated Animations when it has one, else Essence20 FX",
         "Aa": "Automated Animations for every attack"
@@ -165,6 +165,10 @@
       "weird-used": "The Weird",
       "assist-given": "Help from a teammate",
       "rerolled": "Reroll",
+      "power-grid": "Grid Power used",
+      "power-sorcerous": "Sorcerous Power used",
+      "power-nanomite": "Nanomite Power used",
+      "power-threat": "Threat Power used",
       "requisition-granted": "Requisition granted",
       "heal-health": "Health restored",
       "heal-stun": "Stun recovered",

@@ -98,3 +98,13 @@ test("teleports: a generic flash there and here, a Ranger's streak in their colo
   assert.ok(allAnimationPaths().includes('jb2a.teleport.01.blue'));
   assert.ok(allAnimationPaths().includes('jb2a.portals.horizontal.ring.bright_yellow'));
 });
+
+test('Element/Energy has a look of its own; every Power type has a flourish', () => {
+  const hit = presetFor('attack.ranged.hit', { damageType: 'element' });
+  assert.equal(hit.projectile, DAMAGE.element.ranged.projectile);
+  assert.notEqual(hit.projectile, GENERIC['attack.ranged.hit'].projectile);
+  assert.equal(presetFor('area.circle', { damageType: 'element' }).area, DAMAGE.element.area.circle);
+  for (const type of ['grid', 'sorcerous', 'nanomite', 'threat']) {
+    assert.ok(presetFor(`power.${type}`)?.overlay, type);
+  }
+});

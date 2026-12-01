@@ -160,6 +160,14 @@ export const DAMAGE = {
     melee: { impact: 'jb2a.dizzy_stars.200px.blueorange' },
     flash: '#ffd54a',
   },
+  // Element (G.I. Joe) / Energy (Power Rangers, My Little Pony, Transformers) - one type, stored as 'element': a beam of
+  // raw energy, and the focus and Sorcerous Power basic attacks with it.
+  element: {
+    ranged: { projectile: 'jb2a.energy_beam.normal.blue.01', impact: 'jb2a.impact.011.blue', sound: ['scifi/laserLarge_000.ogg', 'scifi/laserLarge_001.ogg'] },
+    melee: { impact: 'jb2a.impact.011.blue' },
+    area: { circle: 'jb2a.explosion.03.blueyellow', emanation: 'jb2a.explosion.03.blueyellow' },
+    flash: '#7fe0ff',
+  },
   // Kinetic weapons: bullets and blades (the generic laser stays for the energy types).
   sharp: {
     ranged: { projectile: 'jb2a.bullet.02.orange', impact: 'jb2a.impact.007.orange', sound: range('scifi/impactMetal_', 2) },
@@ -243,6 +251,12 @@ export const MOMENTS = {
   },
   'assist.given': { overlay: 'jb2a.ui.chevrons3.yellow', sound: ['interface/confirmation_002.ogg'] },
   rerolled: { overlay: 'jb2a.twinkling_stars.points05.white', sound: ['interface/maximize_001.ogg'] },
+  // A Power used (moments.mjs#powerMoments), by its type, in the user's colour: Grid energy, a sorcerer's circle (JB2A's
+  // purple, hue 275), a nanomite swarm, a monster's power.
+  'power.grid': { overlay: 'jb2a.energy_strands.complete.blue', recolor: true, scale: 1.4, sound: ['digital/powerUp2.ogg'] },
+  'power.sorcerous': { overlay: 'jb2a.magic_signs.circle.02.illusion.complete.purple', recolor: true, baseHue: 275, scale: 1.6, sound: ['digital/threeTone1.ogg'] },
+  'power.nanomite': { overlay: 'jb2a.energy_strands.in.green', impact: 'jb2a.static_electricity.03.blue', scale: 1.3, sound: ['scifi/computerNoise_000.ogg'] },
+  'power.threat': { overlay: 'jb2a.cast_generic.02.blue', recolor: true, scale: 1.5, sound: ['digital/powerUp4.ogg'] },
   'requisition.granted': {
     overlay: 'jb2a.markers_scifi.002.complete.001.blue',
     impact: 'jb2a.smoke.puff.centered.grey',

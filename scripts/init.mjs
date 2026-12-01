@@ -1,5 +1,5 @@
 import { MODULE_ID, registerSettings, setting, syncReducedMotion } from "./settings.mjs";
-import { areaFor, eventMoments, isTeleportMovement, rollMoments, signatureMoments, skillMoments, teleportMoments, zordMoments } from "./moments.mjs";
+import { areaFor, asAttackRoll, eventMoments, powerMoments, isTeleportMovement, rollMoments, signatureMoments, skillMoments, teleportMoments, zordMoments } from "./moments.mjs";
 import { playMoments } from "./play.mjs";
 import { FxConfig } from "./config-app.mjs";
 import { FactionEmblems } from "./emblems-app.mjs";
@@ -8,7 +8,7 @@ import { registerDiceHooks } from "./dice.mjs";
 import { registerSceneAmbience } from "./scene-ambience.mjs";
 import { registerChatEmblem } from "./chat-emblem.mjs";
 import { registerTurnMarkers } from "./turn-markers.mjs";
-import { aaHasAnimation, attackGoesToAA, muteAAAttackCards, playWithAA } from "./aa-bridge.mjs";
+import { aaHasAnimation, attackGoesToAA, muteAAAttackCards, playPowerWithAA, playWithAA, powerGoesToAA } from "./aa-bridge.mjs";
 import { AutorecInstaller, installAutorec, offerAutorecOnce } from "./aa-autorec-install.mjs";
 import { legacy, registerCompat } from "./compat.mjs";
 import { registerTourHooks } from "./tours.mjs";
@@ -108,7 +108,9 @@ Hooks.on('essence20.areaPlaced', area => {
 });
 
 /** A finished roll (essence20.rollResolved, or the 6.0.4 fallback's rebuilt one). */
-function onRoll(roll) {
+function onRoll(payload) {
+  // A Power, spell or Magic Bauble rolled against a Defense is an attack too (moments.mjs#rollIsAttack).
+  const roll = asAttackRoll(payload);
   const area = areaFor(lastArea, roll, Date.now()) ? lastArea : null;
   if (area) {
     lastArea = null;
@@ -128,7 +130,7 @@ Hooks.on('essence20.rollResolved', onRoll);
 
 // Automated Animations' own chat-card listener would animate our attack cards too (aa-bridge.mjs#muteAAAttackCards): it
 // registers it on ready, then calls aa.initialize. The ready fallback covers a version without that hook.
-const muteAA = () => muteAAAttackCards(() => on('combat'));
+const muteAA = () => muteAAAttackCards(() => on('combat'), globalThis.Hooks, () => on('extras'));
 Hooks.once('aa.initialize', muteAA);
 Hooks.once('ready', () => setTimeout(muteAA, 0));
 
@@ -139,6 +141,11 @@ const EXTRA_EVENTS = ['storyPointSpent', 'assisted', 'rerolled'];
 const megaformSizes = new Map();
 /** A rules event (essence20.event, or the 6.0.4 fallback's rebuilt one). */
 function onEvent(payload) {
+  // A Power used: Automated Animations' animation for it when it has one (aa-bridge.mjs#powerGoesToAA), else its flourish.
+  if (payload?.event == 'powerUsed' && on('extras') && !(powerGoesToAA(payload.roll?.item) && playPowerWithAA(payload))) {
+    playMoments(powerMoments(payload));
+  }
+
   const kind = EVENT_KINDS[payload?.event];
   if (kind && on(kind)) {
     playMoments(eventMoments(payload));
