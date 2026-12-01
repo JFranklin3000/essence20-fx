@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowed, AREA_WINDOW, areaFor, colorShift, eventMoments, lineOf, MAX_TARGETS, rollMoments, signatureMoments, skillMoments, zordMoments } from '../scripts/moments.mjs';
+import { allowed, AREA_WINDOW, areaFor, asAttackRoll, colorShift, powerMoments, rollIsAttack, eventMoments, lineOf, MAX_TARGETS, rollMoments, signatureMoments, skillMoments, zordMoments } from '../scripts/moments.mjs';
 
 const red = { name: 'Red', uuid: 'Actor.red' };
 const putty = { name: 'Putty' };
@@ -187,4 +187,42 @@ test('a Megaform joining on the map: beams from where its members stood; separat
   const [separated] = zordMoments('megaformSplit', { form, voluntary: true, at: { x: 300, y: 400, w: 400 }, to: [{ x: 50, y: 50 }] });
   assert.deepEqual({ ...separated, actor: undefined }, { key: 'megaform.separated', at: { x: 300, y: 400, w: 400 }, toPoints: [{ x: 50, y: 50 }], actor: undefined, color: '#3355ff' });
   assert.deepEqual(zordMoments('megaformSplit', { form, voluntary: false }), [{ key: 'megaform.split', source: form }]);
+});
+
+test("a Power, spell or Magic Bauble rolled against a Defense at a target is an attack; a plain Skill Test is not", () => {
+  const caster = { name: 'Caster' };
+  const target = { name: 'Target' };
+  const blast = { type: 'power', system: { defenseType: 'evasion', damageType: 'element' } };
+  const rows = [{ actor: target, hit: true }];
+  assert.equal(rollIsAttack({ item: blast, targets: rows }), true);
+  assert.equal(rollIsAttack({ item: { type: 'spell', system: { defenseType: 'willpower' } }, targets: rows }), true);
+  assert.equal(rollIsAttack({ item: blast, targets: [] }), false);
+  assert.equal(rollIsAttack({ item: { type: 'power', system: {} }, targets: rows }), false);
+  assert.equal(rollIsAttack({ item: null, targets: rows }), false);
+
+  const moments = rollMoments({ actor: caster, item: blast, targets: rows, isMelee: false });
+  assert.deepEqual(moments.map(moment => moment.key), ['attack.ranged.hit']);
+
+  // For Automated Animations' bridge: isAttack set, the item's damage type when the roll had none - a copy.
+  const payload = { actor: caster, item: blast, targets: rows, isAttack: false, damageType: null };
+  const roll = asAttackRoll(payload);
+  assert.equal(roll.isAttack, true);
+  assert.equal(roll.damageType, 'element');
+  assert.equal(payload.isAttack, false);
+  const plain = { actor: caster, targets: rows };
+  assert.equal(asAttackRoll(plain), plain);
+});
+
+test("a Power used: its type's flourish on the user, in their colour; any other item, nothing", () => {
+  const actor = { name: 'Ranger', system: { color: 0xff0000 }, items: [] };
+  const used = type => powerMoments({ actor, roll: { item: { type: 'power', system: { type } } } });
+  assert.equal(used('grid')[0].key, 'power.grid');
+  assert.equal(used('sorcerous')[0].key, 'power.sorcerous');
+  assert.equal(used('nanomite')[0].key, 'power.nanomite');
+  assert.equal(used('threat')[0].key, 'power.threat');
+  assert.equal(used('somethingNew')[0].key, 'power.threat');
+  assert.equal(used('grid')[0].source, actor);
+  assert.equal(used('grid')[0].color, String(0xff0000));
+  assert.deepEqual(powerMoments({ actor, roll: { item: { type: 'spell', system: {} } } }), []);
+  assert.deepEqual(powerMoments({ roll: { item: { type: 'power', system: { type: 'grid' } } } }), []);
 });

@@ -59,8 +59,58 @@ export function attackGoesToAA(roll, area) {
   return mode == 'aa' || (mode == 'aaFirst' && aaHasAnimation(roll.item));
 }
 
-/** An Essence20 attack roll's chat card (the system stamps isAttack and the effect's itemUuid on it). */
-export const isAttackCard = message => !!message?.flags?.essence20?.isAttack;
+/**
+ * An Essence20 attack roll's chat card (the system stamps isAttack and the effect's itemUuid on it) - or a Power, spell or
+ * Magic Bauble's roll against a Defense (stamped defenseType and itemUuid), which Essence20 FX plays as an attack too
+ * (moments.mjs#rollIsAttack).
+ * @param {ChatMessage} message
+ * @param {Function} [lookup]   uuid -> document (Foundry's fromUuidSync; tests pass their own)
+ */
+export function isAttackCard(message, lookup = globalThis.fromUuidSync) {
+  const flags = message?.flags?.essence20;
+  if (flags?.isAttack) {
+    return true;
+  }
+
+  const item = flags?.defenseType && flags.itemUuid ? lookup?.(flags.itemUuid) : null;
+  return ['power', 'spell', 'magicBauble'].includes(item?.type) && !!item.system?.defenseType;
+}
+
+/** A Power's "Power used" chat card (the system's mechanics/characters/power-use.mjs#powerUsedCardData). */
+export const isPowerUsedCard = message => !!message?.flags?.essence20?.powerUsed;
+
+/** Whether an item is an attack Power (the system's attack-powers.mjs#isAttackPower): its attack roll is what animates. */
+const isAttackPower = item => item?.type == 'power' && !!item.system?.defenseType && !!item.system?.attackSkill;
+
+/**
+ * Whether a Power's use goes to Automated Animations: it has an animation for the Power (the Power's own AA settings, or
+ * its name in Automatic Recognition) and the "Attack animations by" setting lets it play some - else Essence20 FX's
+ * flourish plays. An attack Power's use never does: its attack goes to Automated Animations with its hits instead.
+ * @param {Item} power
+ */
+export function powerGoesToAA(power) {
+  if (!aaActive() || power?.type != 'power' || isAttackPower(power)) {
+    return false;
+  }
+
+  return setting('attackAnimator') != 'fx' && aaHasAnimation(power);
+}
+
+/**
+ * Hand a Power's use to Automated Animations: the user's token, the Power, and whoever the user had targeted.
+ * @param {Object} payload   The powerUsed essence20.event payload ({actor, roll: {item}, targets}).
+ * @returns {Boolean}  Whether it was handed over (the user has a token here).
+ */
+export function playPowerWithAA({ actor, roll, targets = [] } = {}) {
+  const source = tokenOf(actor);
+  if (!source || !roll?.item) {
+    return false;
+  }
+
+  const tokens = targets.map(target => tokenOf(target)).filter(Boolean);
+  globalThis.AutomatedAnimations.playAnimation(source, roll.item, { targets: tokens, hitTargets: tokens });
+  return true;
+}
 
 const MUTED = Symbol('e20fx-muted');
 
@@ -69,12 +119,14 @@ const MUTED = Symbol('e20fx-muted');
  * can find an item and a speaker token on (its createChatMessage fallback), and an attack card names its weapon effect.
  * With this bridge handing it the same attack, every attack played twice. While Essence20 FX handles attacks
  * (`handles()`), its chat-card listener skips attack cards - the bridge gives it the targets and hits instead, and
- * Essence20 FX plays the rest. Other cards (an item shown in chat) are left to it. Safe to call again.
- * @param {Function} handles   Whether Essence20 FX is handling attacks right now.
- * @param {Object} [hooks]     Foundry's Hooks (tests pass their own).
+ * Essence20 FX plays the rest. A Power used card is skipped the same way while Essence20 FX handles Power uses (it hands
+ * the Power over itself - playPowerWithAA). Other cards (an item shown in chat) are left to it. Safe to call again.
+ * @param {Function} handles          Whether Essence20 FX is handling attacks right now.
+ * @param {Object} [hooks]            Foundry's Hooks (tests pass their own).
+ * @param {Function} [handlesPowers]  Whether Essence20 FX is handling Power uses right now.
  * @returns {Number}   How many listeners were wrapped this call.
  */
-export function muteAAAttackCards(handles, hooks = globalThis.Hooks) {
+export function muteAAAttackCards(handles, hooks = globalThis.Hooks, handlesPowers = () => false) {
   let wrapped = 0;
   for (const entry of hooks?.events?.createChatMessage ?? []) {
     const fn = entry?.fn;
@@ -83,7 +135,8 @@ export function muteAAAttackCards(handles, hooks = globalThis.Hooks) {
     }
 
     entry.fn = Object.assign(function(message, ...rest) {
-      return isAttackCard(message) && handles() ? undefined : fn.call(this, message, ...rest);
+      const skip = (isAttackCard(message) && handles()) || (isPowerUsedCard(message) && handlesPowers());
+      return skip ? undefined : fn.call(this, message, ...rest);
     }, { [MUTED]: true });
     wrapped++;
   }
