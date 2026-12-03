@@ -89,8 +89,8 @@ ambience* for the GM, and *Effects for players* for everyone. They open the wind
 GM is offered *Start here* once, the first time the module is on in a world.
 
 **Configure FX** (GM): every effect in one list - turn it off, give it another animation (a Sequencer database path
-like `jb2a.impact.004.blue`, or any video file) or sound (a file, or `none`), set its volume, Preview it on the selected
-token, Reset it. **Export** saves your changes as JSON; **Import** reads one in (Save to keep it), so tables can share
+like `jb2a.impact.004.blue`, or any video file) or sound (a file, or `none`), mute its sound with the button beside it
+(click again for the default), set its volume, Preview it on the selected token, Reset it. **Export** saves your changes as JSON; **Import** reads one in (Save to keep it), so tables can share
 their setups.
 
 **A character's own effects:** the **Effects** item in an actor sheet's header menu (for its owner) opens the same list
@@ -109,8 +109,8 @@ faction can have two images (or **Import folder**: `cobra.png` for the emblem, `
   hand is never replaced.
 
 The window previews each image the way it will appear and checks its size as you pick it (not square, too small, too
-big, or a JPEG that can't be transparent). A character wears its Faction item's emblem, else its folder's, else the one
-picked in its Effects window.
+big, or a JPEG that can't be transparent). A character wears the emblem picked in its Effects window, else its Faction
+item's, else its folder's.
 
 **Automated Animations** (optional): it has no Essence20 support of its own, so Essence20 FX hands it each attack -
 the attacker, the item, every target and which were hit (misses animate as misses). **Attack animations by** (GM)
