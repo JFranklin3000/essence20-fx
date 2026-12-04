@@ -10,6 +10,10 @@
 - **Healing:** a glow when a token's Health comes back (green; blue for a Cybertronian, hearts for a pony) and gold
   when its Stun is recovered - under the Damage, Defeat and healing switch. A new maximum or a Morph moving Health
   doesn't count.
+- **Powers:** using a Grid, Sorcerous, Nanomite or Threat Power plays a look of its own, in the character's colour
+  (a row each in Configure FX). With Automated Animations active, a Power it has an animation for plays that instead.
+- **Powers, Spells and Magic Baubles as attacks:** one rolled against a target's Defense now animates as an attack
+  (hit, miss, Critical, Fumble), in its damage type's look.
 - **Combat stings** (new switch, on by default): "Combat!" and a bell as combat starts, "Round N" each round, "Your turn"
   in the character's colour for the players who own whoever is up (not for NPCs), and a bell as it ends. Played once by
   the active GM for the table; with a Foundry Combat Theme picked its sounds play instead and these show only their
