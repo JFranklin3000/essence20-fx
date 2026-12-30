@@ -301,13 +301,24 @@ export function allowed(history, count, now, { max = 12, windowMs = 1000 } = {})
 }
 
 /**
+ * The system's own shifts that use a Displace waypoint without being a teleport: a long token's footprint turning with
+ * it (essence20Facing - canvas/token-facing.mjs), and riders and crew carried along with their mount or Transformer.
+ */
+export const NOT_TELEPORT_OPTIONS = Object.freeze(['essence20Facing', 'essence20Mount', 'essence20AltModeCrew']);
+
+/**
  * Whether a token's movement (Foundry v14's moveToken) was a teleport: any waypoint of it that teleports - Foundry's own
  * Blink and Displace movement actions, and the system's rules moves that jump rather than walk (a Wrist Communicator,
- * a Perk's moveTo with animate: false).
- * @param {Object} movement   The moveToken hook's movement data.
+ * a Perk's moveTo with animate: false). The system's own shifts (NOT_TELEPORT_OPTIONS) aren't.
+ * @param {Object} movement     The moveToken hook's movement data.
+ * @param {Object} [operation]  The moveToken hook's update operation (it carries the update's options).
  * @returns {Boolean}
  */
-export function isTeleportMovement(movement) {
+export function isTeleportMovement(movement, operation = null) {
+  if (NOT_TELEPORT_OPTIONS.some(key => operation?.[key])) {
+    return false;
+  }
+
   const waypoints = [...(movement?.passed?.waypoints ?? []), ...(movement?.pending?.waypoints ?? [])];
   return waypoints.some(waypoint => waypoint?.teleport || ['blink', 'displace'].includes(waypoint?.action));
 }
@@ -404,6 +415,19 @@ export function combatMoments({ previous = {}, current = {}, combatant = null, o
   }
 
   return moments;
+}
+
+/**
+ * The combat stings this client plays. The active GM plays the table's (Combat!, the round) for everyone; each player
+ * whose character is up plays their own "Your turn", on their client alone - sent by the GM instead, Sequencer would show
+ * the GM a faded copy (a GM sees every effect, whoever it is for).
+ * @param {Array<Object>} moments
+ * @param {{userId: String, isActiveGM: Boolean}} client
+ * @returns {Array<Object>}
+ */
+export function momentsForClient(moments, { userId, isActiveGM = false }) {
+  return moments.filter(moment => (moment.users ? moment.users.includes(userId) : isActiveGM))
+    .map(moment => (moment.users ? { ...moment, users: [userId] } : moment));
 }
 
 /** A combat that had started being ended -> its sting. */

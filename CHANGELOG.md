@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed:** the GM no longer sees a faded copy of the "Your turn" banner: each player whose character is up now plays
+  it on their own client. Players need Sequencer's permission to play effects (its default).
 - **Fixed:** with Automated Animations active, attacks it has an animation for played twice. Its own chat-card
   listener also animated Essence20 attack cards; it now skips them while Essence20 FX handles attacks, so the bridge
   (which knows the targets and which were hit) is the only route. Other cards it animates as before.

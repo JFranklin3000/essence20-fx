@@ -1,11 +1,12 @@
-import { HEAL_PATHS, colorOf, combatEndMoments, combatMoments, healMoments } from "./moments.mjs";
+import { HEAL_PATHS, colorOf, combatEndMoments, combatMoments, healMoments, momentsForClient } from "./moments.mjs";
 import { playMoments } from "./play.mjs";
 
 /**
  * Healing and combat stings - two things the system doesn't announce, read from Foundry's own documents:
  *  - healing: an actor update that raises Health or lowers Stun, on the client that made it (like the system's hooks);
  *  - combat: Foundry's combatTurnChange, which every client hears - the active GM plays it once for the table (Sequencer
- *    sends it on), and a combat that had started being deleted.
+ *    sends it on), except "Your turn", which each player it's for plays on their own client; and a combat that had started
+ *    being deleted.
  */
 
 /** Healing, while `isOn('damage')`. */
@@ -54,12 +55,13 @@ function upNext(combat) {
 /** Combat stings, while `isOn('combatStings')`. */
 export function registerCombatStings(isOn) {
   Hooks.on('combatTurnChange', (combat, previous, current) => {
-    if (!game.user.isActiveGM || !combat?.active || !isOn('combatStings')) {
+    if (!combat?.active || !isOn('combatStings')) {
       return;
     }
 
     const silent = themePlaying();
-    playMoments(combatMoments({ previous, current, ...upNext(combat) }).map(moment => ({ ...moment, silent })));
+    const moments = momentsForClient(combatMoments({ previous, current, ...upNext(combat) }), { userId: game.user.id, isActiveGM: game.user.isActiveGM });
+    playMoments(moments.map(moment => ({ ...moment, silent })));
   });
 
   Hooks.on('deleteCombat', combat => {

@@ -161,6 +161,15 @@ test('a teleport: any waypoint that teleports, or a Blink / Displace action; wal
   assert.equal(isTeleportMovement(null), false);
 });
 
+test("the system's own shifts aren't teleports: a long token turning, riders and crew carried along", async () => {
+  const { isTeleportMovement } = await import('../scripts/moments.mjs');
+  const displaced = { passed: { waypoints: [{ action: 'displace' }] } };
+  assert.equal(isTeleportMovement(displaced, { essence20Facing: true }), false);
+  assert.equal(isTeleportMovement(displaced, { essence20Mount: true }), false);
+  assert.equal(isTeleportMovement(displaced, { essence20AltModeCrew: true }), false);
+  assert.equal(isTeleportMovement(displaced, { animate: false }), true);
+});
+
 test("a teleport moment: from where the token left to where it landed, in the actor's colour and line", async () => {
   const { teleportMoments } = await import('../scripts/moments.mjs');
   const ranger = { system: { color: '#cc2222' }, items: [{ type: 'role', system: { version: 'powerRangers' } }] };

@@ -180,7 +180,7 @@ for (const hook of ['zordSummoned', 'zordArrived', 'zordPlaced', 'zordBoarded', 
 // A token teleporting - Foundry's Blink / Displace, a Wrist Communicator, a Perk that moves a token without walking it.
 // Every client hears moveToken; the one that moved it plays the effect (Sequencer shows it to everyone).
 Hooks.on('moveToken', (document, movement, operation, user) => {
-  if (user?.id != game.user.id || !on('signature') || !document.actor || !isTeleportMovement(movement)) {
+  if (user?.id != game.user.id || !on('signature') || !document.actor || !isTeleportMovement(movement, operation)) {
     return;
   }
 

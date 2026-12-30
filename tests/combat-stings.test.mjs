@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HEAL_PATHS, combatEndMoments, combatMoments, healMoments } from '../scripts/moments.mjs';
+import { HEAL_PATHS, combatEndMoments, combatMoments, healMoments, momentsForClient } from '../scripts/moments.mjs';
 import { COMBAT, allMomentKeys, momentGroups, presetFor } from '../scripts/presets.mjs';
 
 const actor = { name: 'Red', items: [] };
@@ -51,6 +51,16 @@ test("combat starting as Foundry v14 reports it (the same state before and after
   const state = { round: 1, turn: 0, combatantId: 'a', tokenId: 't' };
   const moments = combatMoments({ previous: { ...state }, current: { ...state }, combatant: red, owners: ['u1'] });
   assert.deepEqual(moments.map(m => m.key), ['combat.start', 'combat.turn']);
+});
+
+test('the GM plays the round for the table; "Your turn" plays only on its own players\' clients', () => {
+  const moments = combatMoments({ previous: { round: 1, turn: 3, combatantId: 'd' }, current: { round: 2, turn: 0, combatantId: 'a' }, combatant: red, owners: ['u1', 'u2'] });
+  const keys = client => momentsForClient(moments, client).map(m => m.key);
+  assert.deepEqual(keys({ userId: 'gm', isActiveGM: true }), ['combat.round']);
+  assert.deepEqual(keys({ userId: 'gm2' }), []);
+  assert.deepEqual(keys({ userId: 'u1' }), ['combat.turn']);
+  assert.deepEqual(keys({ userId: 'u3' }), []);
+  assert.deepEqual(momentsForClient(moments, { userId: 'u2' })[0].users, ['u2']);
 });
 
 test('a new round, and a plain turn', () => {
